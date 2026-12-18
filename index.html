@@ -131,6 +131,18 @@ const RC=[['ar','/ɑr/','car star park farm'],['or','/ɔr/','corn fork horse spo
 RC.forEach(r=>PH.push({st:7,g:r[0],pat:r[0],s:r[1],ex:r[2].split(' '),tip:'母音遇到 r，舌頭捲起來'}));
 const DP=[['ou','/aʊ/','house mouse mouth cloud'],['ow','/aʊ/','cow brown town clown'],['oi','/ɔɪ/','coin oil point noise'],['oy','/ɔɪ/','boy toy joy'],['aw','/ɔ/','draw straw saw'],['au','/ɔ/','August sauce autumn']];
 DP.forEach(d=>PH.push({st:8,g:d[0],pat:d[0],s:d[1],ex:d[2].split(' '),tip:'嘴巴會滑動的聲音 '+d[1]}));
+const KJ={sh:'手指放嘴前，噓～安靜，sh sh /ʃ/',ch:'火車開動啦，ch ch ch /tʃ/',th:'小舌頭伸出來，輕輕咬住吹氣 /θ/',wh:'嘴巴圓圓吹蠟燭，wh wh /w/',ph:'p 和 h 手牽手，變成 f /f/',ck:'c 和 k 好朋友，兩個一起只發一個 /k/',ng:'鼻子嗡嗡響，ng ng /ŋ/',nk:'鼻子嗡一下，再加一個 k /ŋk/',ay:'ay 站在字尾，跟 ai 一樣唸 /eɪ/',igh:'igh 裡的 gh 不出聲，i 唸自己的名字 /aɪ/',ew:'新的 new，ew ew /u/',ar:'海盜大喊 ar！ar ar /ɑr/',or:'玉米 corn，or or /ɔr/',er:'er ir ur 三兄弟，聲音都一樣 /ɝ/',ir:'er ir ur 三兄弟，聲音都一樣 /ɝ/',ur:'er ir ur 三兄弟，聲音都一樣 /ɝ/',ou:'被針扎到喊 ouch！/aʊ/',oi:'oi oy 玩具 toy，/ɔɪ/',oy:'oi oy 玩具 toy，/ɔɪ/',aw:'張嘴給醫生看，啊～ /ɔ/',au:'張嘴給醫生看，啊～ /ɔ/'};
+const TWO=['ai','ee','ea','oa','ie','ue'];
+PH.forEach(p=>{
+  if(p.st===1)p.kj=`${p.g.toUpperCase()} ${p.g}，${p.s} ${p.s}，${p.key}${'aeiou'.includes(p.g)?'（短母音，聲音短短的）':''}`;
+  else if(p.st===2)p.kj=`${p.pat} ${p.pat}，${p.ex.slice(0,3).join(' ')}！換掉開頭字母，就是新的字`;
+  else if(p.st===3)p.kj=`${p.pat[0]} 和 ${p.pat[1]} 快快連，${p.ex[0]} ${p.ex[0]}！`;
+  else if(p.st===5)p.kj='魔法 e 揮揮手，前面母音唸自己的名字，e 自己不出聲';
+  else if(TWO.includes(p.pat))p.kj=`兩個母音去散步，第一個說話、第二個不出聲：${p.pat} 唸 ${p.s}`;
+  else if(p.pat==='oo')p.kj=p.s==='/u/'?'月亮 moon，oo 拉長長 /u/':'看書 book，oo 短短的 /ʊ/';
+  else if(p.pat==='ow')p.kj=p.st===6?'雪人 snow 說 oh～ ow /oʊ/':'被針扎到喊 ouch！ow /aʊ/';
+  else p.kj=KJ[p.pat]||p.tip;
+});
 const STAGES=['','字母音 A–Z','短母音字尾家族','子音連音','雙子音','魔法 e','母音組合','r 控制母音','滑音'];
 
 /* ---------- storage ---------- */
@@ -139,8 +151,9 @@ let mem={};
 function load(){try{const s=localStorage.getItem(KEY);if(s)return JSON.parse(s)}catch(e){}return mem[KEY]?JSON.parse(mem[KEY]):null}
 function save(){const s=JSON.stringify(S);try{localStorage.setItem(KEY,s)}catch(e){mem[KEY]=s}}
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-const DEF={next:0,setNo:1,cur:null,learned:{},review:{},stars:0,stickers:0,days:{},ph:0,hist:[],cfg:{perDay:1,pass:80,rate:0.8,pin:'1234',phDaily:true}};
+const DEF={next:0,setNo:1,cur:null,learned:{},review:{},srs:{},rvDay:'',stars:0,stickers:0,days:{},ph:0,hist:[],cfg:{perDay:1,pass:80,rate:0.8,pin:'1234',phDaily:true,games:2}};
 let S=Object.assign({},DEF,load()||{});S.cfg=Object.assign({},DEF.cfg,S.cfg||{});
+if(!S.srs||!Object.keys(S.srs).length&&Object.keys(S.learned).length){S.srs={};const t=today();Object.keys(S.learned).forEach(w=>S.srs[w]={lv:1,due:t});Object.keys(S.review||{}).forEach(w=>S.srs[w]={lv:0,due:t})}
 
 function ensureSet(){
   const t=today();
@@ -195,7 +208,6 @@ function chunks(word){
 }
 function colorWord(w){return chunks(w).map(c=>c.c==='x'?(c.t===' '?'&nbsp;':esc(c.t)):`<span class="ch-${c.c}">${esc(c.t)}</span>`).join('')}
 function setWords(){return S.cur&&S.cur.idx?S.cur.idx.map(i=>W[i]):[]}
-function reviewWords(){return Object.keys(S.review).map(w=>BYW[w]).filter(Boolean)}
 const SYNG='hello hi|goodbye bye|dad father|mom mother|kid child|bike bicycle|plane airplane|TV television|phone telephone cell phone|fall autumn|big large huge|small little tiny|pretty beautiful|smart clever intelligent|glad happy|quick fast|shop store|subway MRT|sofa couch|garbage trash|gift present|exam test quiz|speak talk say tell|look see watch|start begin|end finish|shut close|ill sick|afraid scared|maybe perhaps|everyone everybody|someone somebody|anyone anybody|supper dinner|photo picture|refrigerator fridge|pupil student|sneakers sneaker shoes|yummy delicious tasty|noodles noodle|slipper slippers|rich wealthy|mad angry|street road avenue|journey trip travel tour|sea ocean|rock stone|bun bread|burger hamburger|soda cola soft drink|pants trousers|kid children|cap hat|nation country'.split('|').map(g=>g.split(' '));
 const SYN={};SYNG.forEach(g=>g.forEach(w=>{SYN[w]=(SYN[w]||[]).concat(g)}));
 function distract(o,n,key){
@@ -216,52 +228,150 @@ function render(){ensureSet();nav();const a=$('#app');
   a.innerHTML=({home:Home,ph:PhList,bank:Bank,prize:Prize,parent:Parent})[tab]()}
 function header(title,backTo){return `<div class="top"><button class="back" onclick="${backTo||'go(tab)'}">←</button><h1>${title}</h1><span class="pill">⭐ ${S.stars}</span></div>`}
 
+/* ---------- SRS 遺忘曲線 ---------- */
+const INTV=[1,2,4,7,15,30];
+function addDays(n){const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function srsAdd(w){S.srs[w]={lv:0,due:addDays(1)}}
+function dueAll(){const t=today();return Object.keys(S.srs).filter(w=>BYW[w]&&S.srs[w].lv<=INTV.length&&S.srs[w].due<=t).sort((a,b)=>S.srs[a].due<S.srs[b].due?-1:1)}
+function dueList(){return dueAll().slice(0,20).map(w=>BYW[w])}
+function reviewWords(){return dueList()}
+function mastered(){return Object.keys(S.srs).filter(w=>S.srs[w].lv>INTV.length).length}
+function srsRight(w){const s=S.srs[w];if(!s)return;s.lv++;s.due=s.lv>INTV.length?addDays(3650):addDays(INTV[s.lv-1])}
+function srsWrong(w){S.srs[w]={lv:0,due:addDays(1)}}
+function rvNeeded(){return S.rvDay!==today()&&dueAll().length>0}
+
 /* ---------- HOME ---------- */
 function Home(){
   const c=S.cur,ws=setWords();
   const top=`<div class="top"><h1>🦉 咕咕英文 2000</h1><span class="pill">⭐ ${S.stars}</span><span class="pill">🔥 ${streak()} 天</span></div>`;
   const learnedN=Object.keys(S.learned).length;
-  const pg=`<div class="card"><div class="row"><b class="grow">已學會 ${learnedN} / ${W.length} 字</b><span class="muted">第 ${S.setNo} 組</span></div><div class="prog"><b style="width:${learnedN/W.length*100}%"></b></div></div>`;
-  if(!c||c.start<0)return top+pg+`<div class="card owl"><div class="face">🦉</div><div class="bubble">哇！2000 個字全部學完了！你是英文小博士！🎓</div></div>`;
+  const pg=`<div class="card"><div class="row"><b class="grow">已學會 ${learnedN} / ${W.length} 字</b><span class="muted">精熟 ${mastered()}　第 ${S.setNo} 組</span></div><div class="prog"><b style="width:${learnedN/W.length*100}%"></b></div></div>`;
+  const rvN=dueAll().length,rvStep={ic:'🔁',t:`今日複習（${Math.min(rvN,20)} 個字）`,d:'快忘記的字回來囉！先複習再學新字',done:!rvNeeded(),fn:'open_(SrsReview())'};
+  if(!c||c.start<0){return top+pg+`<div class="card owl"><div class="face">🦉</div><div class="bubble">哇！2000 個字全部學完了！你是英文小博士！🎓</div></div>`+(rvNeeded()?stepsHtml([rvStep]):'')}
   if(c.passed){
     const more=canNew()&&S.next<W.length;
-    return top+pg+`<div class="card owl"><div class="face">🦉</div><div class="bubble">${more?'太厲害了！今天還可以再學一組喔！':'今天的任務完成啦！明天咕咕老師會準備新的 5 個字 🌙'}</div></div>
-    <div class="card center"><div style="font-size:60px">🏅</div><h2>第 ${S.setNo-1} 組 通過！</h2><div class="row" style="justify-content:center">${ws.map(o=>`<span class="pill" onclick="say('${esc(o.w).replace(/'/g,"\\'")}')">${pic(o)} ${esc(o.w)}</span>`).join('')}</div>
+    return top+pg+(rvNeeded()?`<div class="card owl"><div class="face">🦉</div><div class="bubble">還有字到了複習時間，先複習一下！</div></div>`+stepsHtml([rvStep]):'')+`<div class="card owl"><div class="face">🦉</div><div class="bubble">${more?'太厲害了！今天還可以再學一組喔！':'今天的任務完成啦！明天咕咕老師會準備新的 5 個字 🌙'}</div></div>
+    <div class="card center"><div style="font-size:60px">🏅</div><h2>第 ${S.setNo-1} 組 通過！</h2><div class="row" style="justify-content:center">${ws.map(o=>`<span class="pill" onclick="say('${jsq(o.w)}')">${pic(o)} ${esc(o.w)}</span>`).join('')}</div>
     <div class="row" style="justify-content:center;margin-top:14px">${more?`<button class="btn" onclick="startNext()">🚀 學下一組</button>`:''}<button class="btn b" onclick="open_(GamePick(true))">🎮 複習小遊戲</button></div></div>`;
   }
-  const gN=Object.keys(c.games).length,needG=3;
-  const st=[
-    {k:'ph',ic:'🔤',t:'拼讀小課',d:S.ph<PH.length?`今天學：${PH[S.ph].g}（${STAGES[PH[S.ph].st]}）`:'拼讀課程全部完成！',done:c.ph,fn:'openPhToday()'},
-    {k:'learn',ic:'📖',t:'認識 5 個新字',d:ws.map(o=>o.w).join('、'),done:c.learn,fn:'open_(Learn())'},
-    {k:'games',ic:'🎮',t:`小遊戲（${Math.min(gN,needG)}/${needG}）`,d:'選 3 個遊戲玩一玩',done:gN>=needG,fn:'open_(GamePick())'},
-    {k:'test',ic:'📝',t:'考試',d:`答對 ${S.cfg.pass}% 就能解鎖下 5 個字`,done:false,fn:'open_(Test())'}];
-  let firstOpen=true;
-  const html=st.map(s=>{let cls='';if(s.done)cls='done';else if(firstOpen){cls='now';firstOpen=false}else cls='lock';
-    return `<div class="step ${cls}" onclick="${s.fn}"><span class="ic">${s.done?'✅':s.ic}</span><div class="grow">${s.t}<small>${esc(s.d)}</small></div><span style="font-size:26px">›</span></div>`}).join('');
-  const msg=!c.ph?'先來上今天的拼讀小課吧！':!c.learn?'今天要認識 5 個新朋友喔！點一點聽發音～':gN<needG?'玩 3 個小遊戲，把單字記牢！':'準備好了嗎？考試加油！💪';
-  const rv=reviewWords().length;
-  return top+pg+`<div class="card owl"><div class="face">🦉</div><div class="bubble">${msg}</div></div><div class="steps">${html}</div>`+
-   (rv?`<div class="card" style="margin-top:14px"><div class="row"><span class="grow">🔁 有 <b>${rv}</b> 個字要複習</span><button class="btn sm p" onclick="open_(Review())">去複習</button></div></div>`:'');
+  const gN=Object.keys(c.games).length,needG=S.cfg.games;
+  const st=[];
+  if(rvN>0||S.rvDay===today())st.push(rvStep);
+  st.push({ic:'🔤',t:'拼讀小課',d:S.ph<PH.length?`今天學：${PH[S.ph].g}（${STAGES[PH[S.ph].st]}）`:'拼讀課程全部完成！',done:c.ph,fn:'openPhToday()'},
+    {ic:'📖',t:'學 5 個新字',d:'學→讀→選→拆→拼→寫：'+ws.map(o=>o.w).join('、'),done:c.learn,fn:'open_(Learn())'});
+  if(needG>0)st.push({ic:'🎮',t:`小遊戲（${Math.min(gN,needG)}/${needG}）`,d:`選 ${needG} 個遊戲玩一玩`,done:gN>=needG,fn:'open_(GamePick())'});
+  st.push({ic:'📝',t:'考試',d:`答對 ${S.cfg.pass}% 就能解鎖下 5 個字`,done:false,fn:'open_(Test())'});
+  const first=st.find(s=>!s.done);
+  const msg=first===rvStep?'有些字快忘記了，先來複習！':!c.ph?'先來上今天的拼讀小課吧！':!c.learn?'今天要認識 5 個新朋友，每個字都有 6 個小關卡喔！':gN<needG?`玩 ${needG} 個小遊戲，把單字記牢！`:'準備好了嗎？考試加油！💪';
+  return top+pg+`<div class="card owl"><div class="face">🦉</div><div class="bubble">${msg}</div></div>`+stepsHtml(st);
 }
+function stepsHtml(st){let firstOpen=true;return `<div class="steps">`+st.map(s=>{let cls='';if(s.done)cls='done';else if(firstOpen){cls='now';firstOpen=false}else cls='lock';
+  return `<div class="step ${cls}" onclick="${s.fn}"><span class="ic">${s.done?'✅':s.ic}</span><div class="grow">${s.t}<small>${esc(s.d)}</small></div><span style="font-size:26px">›</span></div>`}).join('')+`</div>`}
 function startNext(){if(!canNew())return;newSet();render()}
 function streak(){let n=0;const d=new Date();if(!S.days[today()])d.setDate(d.getDate()-1);for(;;){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(S.days[k]){n++;d.setDate(d.getDate()-1)}else break}return n}
 
-/* ---------- LEARN ---------- */
+/* ---------- 拆音節 ---------- */
+function segs(w){
+  if(!isAlpha(w))return w.split(' ').filter(Boolean);
+  const cs=[];chunks(w).forEach((c,i,arr)=>{if(/^n[gk]$/i.test(c.t)&&i>0&&i<arr.length-1&&/[aeiouy]/i.test(arr[i+1].t)){cs.push({t:c.t[0],c:'c'},{t:c.t[1],c:'c'})}else cs.push(Object.assign({},c))});
+  cs.forEach((c,i)=>{c.v=c.c==='v'||c.c==='l'||(c.c==='t'&&/[aeiouy]/i.test(c.t)&&c.t.toLowerCase()!=='qu');if(c.t.toLowerCase()==='y'&&i>0)c.v=true;if(c.c==='s')c.v=false});
+  const n=cs.length,L=cs[n-1];
+  if(n>2&&L.t.toLowerCase()==='e'&&L.v&&cs.filter(c=>c.v).length>1&&!(cs[n-2].t.toLowerCase()==='l'&&!cs[n-3].v))L.v=false;
+  const vi=cs.map((c,i)=>c.v?i:-1).filter(i=>i>=0);
+  const txt=(a,b)=>cs.slice(a,b).map(c=>c.t).join('');
+  if(vi.length<=1){const f=vi.length?vi[0]:n;if(f===0||f>=n)return [w];return [txt(0,f),txt(f,n)]}
+  const cuts=[0];for(let k=0;k<vi.length-1;k++){const a=vi[k],b=vi[k+1],m=b-a-1;cuts.push(m===1&&/^ck$/i.test(cs[a+1].t)?a+2:m<=1?a+1:a+2)}cuts.push(n);
+  const out=[];for(let k=0;k<cuts.length-1;k++){const s=txt(cuts[k],cuts[k+1]);if(s)out.push(s)}
+  const ln=out.length;if(ln>1&&/^le$/i.test(out[ln-1])&&/[^aeiou]$/i.test(out[ln-2])&&out[ln-2].length>1){out[ln-1]=out[ln-2].slice(-1)+out[ln-1];out[ln-2]=out[ln-2].slice(0,-1)}
+  return out;
+}
+function rulesFor(w){
+  if(!isAlpha(w)||w.length<3)return [];
+  const cs=chunks(w),lw=w.toLowerCase(),out=[];
+  cs.forEach(c=>{if(c.c==='t'){const p=PH.find(x=>x.st>=4&&x.pat===c.t.toLowerCase());if(p&&!out.includes(p))out.push(p)}});
+  if(cs.some(c=>c.c==='l')){const v=cs.find(c=>c.c==='l').t.toLowerCase();const p=PH.find(x=>x.st===5&&x.g[0]===v);if(p)out.push(p)}
+  if(!out.length){const v=cs.find(c=>c.c==='v');if(v){const f=PH.find(x=>x.st===2&&lw.endsWith(x.pat));out.push(f||PH.find(x=>x.st===1&&x.g===v.t.toLowerCase()))}}
+  return out.filter(Boolean).slice(0,2);
+}
+
+/* ---------- LEARN：學→讀→選→拆→拼→寫 ---------- */
+const STEP6=[['學','📖'],['讀','🗣️'],['選','👆'],['拆','✂️'],['拼','🧱'],['寫','✏️']];
 function Learn(){
-  const ws=setWords();let k=0;const v={};
-  v.render=()=>{const o=ws[k];const seen=S.cur.seen||{};
-    return header('認識新字','go(\'home\')')+`<div class="dots">${ws.map((_,i)=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div>
-    <div class="card"><div class="big-emoji">${pic(o)}</div><div class="word" onclick="say('${jsq(o.w)}')">${colorWord(o.w)}</div><div class="zh">${esc(o.zh)}</div>
-    <div class="row" style="justify-content:center;margin-top:16px"><button class="btn b" onclick="say('${jsq(o.w)}')">🔊 聽</button><button class="btn w" onclick="say('${jsq(o.w)}',1)">🐢 慢慢聽</button><button class="btn p" onclick="mic('${jsq(o.w)}')">🎤 跟我唸</button></div>
-    <p class="center muted" style="margin-top:14px">${isAlpha(o.w)?'拼一拼：'+o.w.split('').join(' - '):''}</p>
-    <p class="center muted" style="font-size:14px"><span class="ch-v">紅＝母音</span>　<span class="ch-c">藍＝子音</span>　<span class="ch-t">紫＝組合音</span>　<span class="ch-s">灰＝不發音</span></p></div>
-    <div class="row"><button class="btn w" ${k===0?'disabled':''} onclick="learnStep(-1)">← 上一個</button><span class="grow"></span>
-    ${k<ws.length-1?`<button class="btn" onclick="learnStep(1)">下一個 →</button>`:`<button class="btn g" onclick="learnDone()">我學會了！✅</button>`}</div>`};
-  v.after=()=>setTimeout(()=>say(ws[k].w),250);
-  window.learnStep=d=>{k=Math.max(0,Math.min(ws.length-1,k+d));render()};
-  window.learnDone=()=>{if(!S.cur.learn){S.cur.learn=true;addStars(5)}save();confetti();toast('+5 ⭐ 太棒了！');go('home')};
+  const ws=setWords();let wi=0,st=0,readN=0,lock=false,opts=[],sg=[],pool=[],built=[],tiles=[],typed=[],anim=0;const v={};
+  function prep(){const o=ws[wi];readN=0;lock=false;built=[];typed=[];
+    if(st===2)opts=shuffle([o].concat(distract(o,2,'zh')));
+    if(st===3||st===4){sg=segs(o.w);if(sg.length<2&&isAlpha(o.w)&&o.w.length>1)sg=o.w.split('');pool=shuffle(sg.map((t,i)=>({t,i,used:false})));if(sg.length>1)while(pool.every((p,i)=>p.i===i))pool=shuffle(pool)}
+    if(st===5&&isAlpha(o.w)){const extra=shuffle('abcdefghijklmnoprstuw'.split('').filter(c=>!o.w.toLowerCase().includes(c))).slice(0,2);tiles=shuffle(o.w.split('').concat(extra)).map(c=>({c,used:false}))}
+    if(st===5&&!isAlpha(o.w))opts=shuffle([o].concat(distract(o,3,'w')));
+  }
+  prep();
+  const head=()=>{const o=ws[wi];return header(`學新字 ${wi+1}/${ws.length}`,'go(\'home\')')+`<div class="dots">${ws.map((_,i)=>`<i class="${i<wi||i===wi?'on':''}"></i>`).join('')}</div>
+    <div class="row" style="justify-content:center;gap:6px;margin-bottom:10px">${STEP6.map((s,i)=>`<span class="pill" style="${i===st?'background:var(--pri);color:#fff;border-color:var(--pri)':i<st?'background:#dff5f1;border-color:var(--ok)':''}">${s[1]} ${s[0]}</span>`).join('')}</div>`};
+  const nextBtn=(ok,label)=>`<div class="center" style="margin-top:14px"><button class="btn g" ${ok?'':'disabled'} onclick="l6next()">${label||'下一關 →'}</button></div>`;
+  v.render=()=>{const o=ws[wi],q=jsq(o.w);let h=head();
+    if(st===0){const rs=rulesFor(o.w);
+      h+=`<div class="card"><div class="big-emoji">${pic(o)}</div><div class="word" onclick="say('${q}')">${colorWord(o.w)}</div><div class="zh">${esc(o.zh)}</div>
+      <div class="row" style="justify-content:center;margin-top:14px"><button class="btn b" onclick="say('${q}')">🔊 聽</button><button class="btn w" onclick="say('${q}',1)">🐢 慢慢聽</button></div>
+      ${rs.map(p=>`<div class="bubble" style="margin-top:14px;font-size:17px">📌 <b style="font-family:Arial;color:var(--pur)">${esc(p.g)}</b>　${esc(p.kj)}</div>`).join('')}
+      <p class="center muted" style="font-size:13px;margin-top:10px"><span class="ch-v">紅＝母音</span>　<span class="ch-c">藍＝子音</span>　<span class="ch-t">紫＝組合音</span>　<span class="ch-s">灰＝不發音</span></p></div>`+nextBtn(true,'我看懂了 → 讀');}
+    else if(st===1){h+=`<div class="card center"><div class="big-emoji" style="font-size:80px">${pic(o)}</div><div class="word">${colorWord(o.w)}</div><p style="font-size:20px">聽一次，大聲跟著唸！</p>
+      <div class="row" style="justify-content:center"><button class="btn b" onclick="l6read()">🔊 聽完跟著唸（${readN}/3）</button>${SR?`<button class="btn p" onclick="l6mic()">🎤 唸給咕咕聽</button>`:''}</div>
+      <div style="font-size:34px;margin-top:10px">${'⭐'.repeat(Math.min(readN,3))}${'☆'.repeat(3-Math.min(readN,3))}</div></div>`+nextBtn(readN>=3);}
+    else if(st===2){h+=`<div class="card center"><div class="big-emoji" style="font-size:80px;cursor:pointer" onclick="say('${q}')">🔊</div><p style="font-size:20px">聽到的字是什麼意思？</p></div><div class="opts">${opts.map((x,i)=>`<button class="opt" id="o${i}" onclick="l6pick(${i})"><span class="e">${pic(x)}</span>${esc(x.zh)}</button>`).join('')}</div>`;}
+    else if(st===3){h+=`<div class="card center"><p style="font-size:20px">把 <b style="font-family:Arial">${esc(o.w)}</b> 拆開來唸：</p><div class="row" style="justify-content:center;gap:10px;margin:16px 0">${sg.map((s,i)=>`<div id="sg${i}" class="tile" style="width:auto;min-width:70px;padding:0 14px;font-size:38px;transition:.25s">${esc(s)}</div>`).join(`<span style="font-size:28px;color:#ccc">·</span>`)}</div>
+      <div class="word" id="sgw" style="opacity:.25;transition:.4s">${colorWord(o.w)}</div><div class="row" style="justify-content:center;margin-top:10px"><button class="btn b" onclick="l6split()">✂️ 再拆一次</button></div></div>`+nextBtn(anim>0);}
+    else if(st===4){h+=`<div class="card center"><div class="big-emoji" style="font-size:72px">${pic(o)}</div><div class="zh">${esc(o.zh)}</div><p>照順序點，把字拼回來！</p>
+      <div class="slots">${sg.map((s,i)=>`<div class="slot" style="width:auto;min-width:64px;padding:0 8px">${built[i]!=null?esc(built[i]):''}</div>`).join('')}</div></div>
+      <div class="tiles">${pool.map((p,i)=>`<div class="tile ${p.used?'used':''}" style="width:auto;min-width:64px;padding:0 12px" onclick="l6build(${i})">${esc(p.t)}</div>`).join('')}</div>`;}
+    else{if(isAlpha(o.w))h+=`<div class="card center"><div class="big-emoji" style="font-size:80px;cursor:pointer" onclick="say('${q}')">🔊</div><div class="zh">${esc(o.zh)}</div><p>聽聲音，自己拼出來！</p>
+      <div class="slots">${o.w.split('').map((_,i)=>`<div class="slot">${typed[i]?esc(typed[i].c):''}</div>`).join('')}</div></div>
+      <div class="tiles">${tiles.map((t,i)=>`<div class="tile ${t.used?'used':''}" onclick="l6type(${i})">${esc(t.c)}</div>`).join('')}</div><div class="row" style="justify-content:center"><button class="btn w sm" onclick="l6back()">⌫ 退一格</button><button class="btn w sm" onclick="say('${q}',1)">🐢 慢慢聽</button></div>`;
+      else h+=`<div class="card center"><div class="big-emoji" style="font-size:80px;cursor:pointer" onclick="say('${q}')">🔊</div><div class="zh">${esc(o.zh)}</div><p>聽聲音，選出正確的寫法！</p></div><div class="opts">${opts.map((x,i)=>`<button class="opt" id="o${i}" onclick="l6pickw(${i})">${esc(x.w)}</button>`).join('')}</div>`;}
+    return h};
+  v.after=()=>{const o=ws[wi];if(st===0||st===2||st===5)setTimeout(()=>say(o.w),300);if(st===3&&!anim)setTimeout(l6split,400)};
+  function adv(){lock=false;if(st<5){st++}else{addStars(1);if(wi<ws.length-1){wi++;st=0;anim=0}else{learnDone();return}}if(st===3)anim=0;prep();render()}
+  window.l6next=()=>adv();
+  window.l6read=()=>{say(ws[wi].w);readN++;setTimeout(render,700)};
+  window.l6mic=()=>listen(ws[wi].w,(ok,heard)=>{if(ok){beep(1);toast('🎉 唸得很好！');readN=3;render()}else{beep(0);toast('聽到：'+heard+'，再試一次～')}});
+  window.l6pick=i=>{if(lock)return;const el=$('#o'+i);if(opts[i]===ws[wi]){lock=true;el.classList.add('right');beep(1);setTimeout(adv,800)}else{el.classList.add('wrong');beep(0);say(ws[wi].w)}};
+  window.l6pickw=i=>{if(lock)return;const el=$('#o'+i);if(opts[i]===ws[wi]){lock=true;el.classList.add('right');beep(1);say(ws[wi].w);setTimeout(adv,900)}else{el.classList.add('wrong');beep(0)}};
+  window.l6split=()=>{const o=ws[wi];let k=0;sg.forEach((_,i)=>{const e=$('#sg'+i);e&&(e.style.background='#fff')});const w=$('#sgw');w&&(w.style.opacity=.25);
+    const step=()=>{if(k<sg.length){const e=$('#sg'+k);if(e){e.style.background='#ffe08a';e.style.transform='scale(1.12)';setTimeout(()=>e&&(e.style.transform=''),300)}const s=sg[k];if(s.length>1&&/[aeiouy]/i.test(s))say(s,1);k++;setTimeout(step,900)}else{const w=$('#sgw');w&&(w.style.opacity=1);say(o.w);if(!anim){anim=1;setTimeout(render,900)}}};step()};
+  window.l6build=i=>{const p=pool[i];if(p.used)return;const need=built.length;if(p.t!==sg[need]){beep(0);toast('順序不對喔～');return}p.used=true;built.push(p.t);beep(1);
+    if(sg[need].length>1&&/[aeiouy]/i.test(sg[need]))say(sg[need],1);
+    if(built.length===sg.length){render();setTimeout(()=>say(ws[wi].w),500);setTimeout(adv,1500)}else render()};
+  window.l6type=i=>{const o=ws[wi],t=tiles[i];if(t.used)return;if(t.c.toLowerCase()!==o.w[typed.length].toLowerCase()){beep(0);toast('再聽一次～');say(o.w,1);return}t.used=true;typed.push(t);beep(1);
+    if(typed.length===o.w.length){render();say(o.w);setTimeout(adv,1100)}else render()};
+  window.l6back=()=>{const t=typed.pop();if(t)t.used=false;render()};
+  window.learnDone=()=>{if(!S.cur.learn){S.cur.learn=true;addStars(10)}save();confetti();overlay(`<div style="font-size:64px">🎉</div><h2>5 個字都闖完 6 關了！</h2><p>+10 ⭐</p><button class="btn g" onclick="closeOv();go('home')">繼續</button>`)};
   return v;
 }
+
+/* ---------- 遺忘曲線複習 ---------- */
+function SrsReview(){
+  let q=dueList().map(o=>({o,t:shuffle(['listen','zh2en'].concat(isAlpha(o.w)&&o.w.length<=10?['spell']:[]))[0]}));
+  const total=q.length;let k=0,lock=false,opts=[],tiles=[],typed=[],missed=new Set(),done=0;const v={};
+  function prep(){const it=q[k];lock=false;typed=[];if(!it)return;const o=it.o;
+    if(it.t==='spell'){const extra=shuffle('abcdefghijklmnoprstuw'.split('').filter(c=>!o.w.toLowerCase().includes(c))).slice(0,2);tiles=shuffle(o.w.split('').concat(extra)).map(c=>({c,used:false}))}
+    else opts=shuffle([o].concat(distract(o,3,'w')))}
+  prep();
+  v.render=()=>{const it=q[k];if(!it)return header('🔁 今日複習','go(\'home\')');const o=it.o,qq=jsq(o.w);
+    let h=header('🔁 今日複習','go(\'home\')')+`<div class="row"><b class="grow">還剩 ${q.length-k} 題</b><span class="muted">等級 ${'●'.repeat(Math.min(S.srs[o.w].lv,6))}${'○'.repeat(6-Math.min(S.srs[o.w].lv,6))}</span></div><div class="prog"><b style="width:${done/Math.max(total,1)*100}%"></b></div>`;
+    if(it.t==='spell')h+=`<div class="card center"><div class="big-emoji" style="font-size:72px">${pic(o)}</div><div class="zh">${esc(o.zh)}</div><button class="btn sm b" onclick="say('${qq}')">🔊</button><div class="slots">${o.w.split('').map((_,i)=>`<div class="slot">${typed[i]?esc(typed[i].c):''}</div>`).join('')}</div></div><div class="tiles">${tiles.map((t,i)=>`<div class="tile ${t.used?'used':''}" onclick="rv_type(${i})">${esc(t.c)}</div>`).join('')}</div><div class="center"><button class="btn w sm" onclick="rv_back()">⌫ 退一格</button></div>`;
+    else h+=`<div class="card center">${it.t==='listen'?`<div class="big-emoji" style="font-size:72px;cursor:pointer" onclick="say('${qq}')">🔊</div><p class="muted">聽一聽，是哪個字？</p>`:`<div class="big-emoji" style="font-size:72px">${pic(o)}</div><div class="zh">${esc(o.zh)}</div><p class="muted">英文是哪一個？</p>`}</div><div class="opts">${opts.map((x,i)=>`<button class="opt" id="o${i}" onclick="rv_pick(${i})">${esc(x.w)}</button>`).join('')}</div>`;
+    return h};
+  v.after=()=>{const it=q[k];if(it&&it.t==='listen')setTimeout(()=>say(it.o.w),300)};
+  function answer(right){const o=q[k].o;if(right){if(!missed.has(o.w))srsRight(o.w);done++}else{if(!missed.has(o.w)){srsWrong(o.w);missed.add(o.w)}q.push({o,t:'zh2en'})}save();
+    setTimeout(()=>{k++;if(k>=q.length)finish();else{prep();render()}},right?700:1500)}
+  function finish(){S.rvDay=today();addStars(3);save();confetti();const ok=total-missed.size;
+    overlay(`<div style="font-size:64px">🔁</div><h2>複習完成！</h2><p>${total} 個字裡，一次就答對 ${ok} 個${missed.size?`<br><span class="muted">明天再練：${[...missed].join('、')}</span>`:''}</p><p>+3 ⭐</p><button class="btn g" onclick="closeOv();go('home')">好！</button>`)}
+  window.rv_pick=i=>{if(lock)return;lock=true;const o=q[k].o,right=opts[i]===o;$('#o'+i).classList.add(right?'right':'wrong');if(!right)$('#o'+opts.indexOf(o)).classList.add('right');beep(right);say(o.w);answer(right)};
+  window.rv_type=i=>{const o=q[k].o,t=tiles[i];if(lock||t.used)return;t.used=true;typed.push(t);render();if(typed.length===o.w.length){lock=true;const right=typed.map(x=>x.c).join('').toLowerCase()===o.w.toLowerCase();beep(right);say(o.w);if(!right)toast('正確拼法：'+o.w);answer(right)}};
+  window.rv_back=()=>{const t=typed.pop();if(t)t.used=false;render()};
+  if(!total){S.rvDay=today();save()}
+  return v;
+}
+
 function jsq(s){return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}
 function mic(w){listen(w,(ok,heard)=>{if(ok){beep(1);toast('🎉 唸得很好！');addStars(1)}else{beep(0);toast('聽到：'+heard+'，再試一次～')}})}
 
@@ -279,7 +389,7 @@ function finishGame(id,free,score){
   if(!free&&!S.cur.passed){S.cur.games=S.cur.games||{};if(!S.cur.games[id]){S.cur.games[id]=1;addStars(3)}}
   save();confetti();
   const n=Object.keys(S.cur.games||{}).length;
-  overlay(`<div style="font-size:64px">🎉</div><h2>完成！${score!=null?'答對 '+score:''}</h2><p>+3 ⭐</p><div class="row" style="justify-content:center">${!free&&n>=3&&!S.cur.passed?`<button class="btn g" onclick="closeOv();open_(Test())">📝 去考試</button>`:''}<button class="btn" onclick="closeOv();open_(GamePick(${free?1:0}))">🎮 再玩別的</button><button class="btn w" onclick="closeOv();go('home')">🏠 回首頁</button></div>`);
+  overlay(`<div style="font-size:64px">🎉</div><h2>完成！${score!=null?'答對 '+score:''}</h2><p>+3 ⭐</p><div class="row" style="justify-content:center">${!free&&n>=S.cfg.games&&!S.cur.passed?`<button class="btn g" onclick="closeOv();open_(Test())">📝 去考試</button>`:''}<button class="btn" onclick="closeOv();open_(GamePick(${free?1:0}))">🎮 再玩別的</button><button class="btn w" onclick="closeOv();go('home')">🏠 回首頁</button></div>`);
 }
 function overlay(h){const o=document.createElement('div');o.className='overlay';o.id='ov';o.innerHTML=`<div class="card">${h}</div>`;document.body.appendChild(o)}
 function closeOv(){const o=$('#ov');o&&o.remove()}
@@ -356,7 +466,7 @@ function BalloonGame(ws,free){
 
 /* ---------- TEST ---------- */
 function Test(){
-  const ws=setWords();const rv=shuffle(reviewWords().filter(o=>!ws.includes(o))).slice(0,2);
+  const ws=setWords();const rv=[];
   const types=['listen','zh2en','en2zh','spell'];
   let qs=[];ws.forEach(o=>{const ts=shuffle(types.filter(t=>t!=='spell'||isAlpha(o.w)&&o.w.length<=10)).slice(0,2);ts.forEach(t=>qs.push({o,t}))});
   rv.forEach(o=>qs.push({o,t:'zh2en',rv:1}));
@@ -378,8 +488,7 @@ function Test(){
   window.t_back=()=>{const t=typed.pop();if(t)t.used=false;render()};
   window.t_check=()=>{if(answered)return;answered=true;const q=qs[k];const right=typed.map(t=>t.c).join('').toLowerCase()===q.o.w.toLowerCase();beep(right);say(q.o.w);if(!right)toast('正確拼法：'+q.o.w);else toast('答對了！');next(right)};
   function end(){const pct=Math.round(ok/qs.length*100);const pass=pct>=S.cfg.pass;S.cur.tries=(S.cur.tries||0)+1;
-    wrong.forEach(w=>S.review[w]=(S.review[w]||0)+1);
-    qs.forEach(q=>{if(!wrong.has(q.o.w)&&q.rv){delete S.review[q.o.w]}});
+    if(pass){ws.forEach(o=>{if(!S.srs[o.w])srsAdd(o.w)})}
     S.hist.push({d:today(),set:S.setNo,score:pct,pass});if(S.hist.length>500)S.hist.shift();
     if(pass){setWords().forEach(o=>{S.learned[o.w]=1});S.cur.passed=true;S.next=S.cur.start+S.cur.idx.length;S.setNo++;S.days[today()]=(S.days[today()]||0)+1;S.stickers++;addStars(10+(pct===100?5:0));save();confetti();
       overlay(`<div style="font-size:70px">${STICK[(S.stickers-1)%STICK.length]}</div><h2>${pct} 分！通過了！🎉</h2><p>得到新貼紙 + ${10+(pct===100?5:0)} ⭐</p>${wrong.size?`<p class="muted">要再複習：${[...wrong].join('、')}</p>`:''}<button class="btn g" onclick="closeOv();go('home')">好耶！</button>`)}
@@ -387,15 +496,6 @@ function Test(){
   return v;
 }
 const STICK='🚀🛸🚂✈️🚁🛰️🚄🚅🚇⛵🚢🚒🚓🚑🏎️🚜🛵🚲🌍🌙⭐🪐☄️🌈🦖🦕🐉🦄🐬🐳🦁🐯🐼🐨🦊🐸🐧🦉🍦🍩🍉🍓🎈🎁🏆🎯🎨🎸🥁🎮🧩🪁🤖👾🎪🎡🎢🏰🗼🌋'.match(/\p{Extended_Pictographic}(\uFE0F)?/gu);
-
-/* ---------- REVIEW ---------- */
-function Review(){const ws=shuffle(reviewWords()).slice(0,8);
-  const v=QuizGame(ws,true,'review','🔁 複習',o=>({prompt:`<div class="big-emoji" style="font-size:72px">${pic(o)}</div><div class="zh">${esc(o.zh)}</div>`,opts:shuffle([o].concat(distract(o,3,'w'))).map(x=>({o:x,h:esc(x.w)})),speak:null}));
-  const r0=v.render;v.render=()=>r0().replace(`open_(GamePick(1))`,`go('home')`);
-  return v;
-}
-// mark reviewed words correct when answered right in review mode
-const _fg=finishGame;finishGame=function(id,free,score){if(id==='review'){Object.keys(S.review).forEach(w=>{S.review[w]--;if(S.review[w]<=0)delete S.review[w]});addStars(3);save();confetti();overlay(`<div style="font-size:64px">🔁</div><h2>複習完成！</h2><p>+3 ⭐</p><button class="btn" onclick="closeOv();go('home')">回首頁</button>`);return}_fg(id,free,score)};
 
 /* ---------- PHONICS ---------- */
 function PhList(){
@@ -412,7 +512,7 @@ function PhLesson(n,daily){
   const p=PH[n];const v={};let mode='learn',qk=0,qs=[],ok=0,lock=false;
   const exO=p.ex.map(w=>({w,e:(BYW[w]||{}).e||'',zh:(BYW[w]||{}).zh||''}));
   v.render=()=>{
-    if(mode==='learn'){return header(`拼讀：${esc(p.g)}`,daily?'go(\'home\')':'go(\'ph\')')+`<div class="card center"><div style="font-size:90px;font-weight:900;font-family:Arial;color:var(--pur)">${esc(p.st===1?p.g.toUpperCase()+' '+p.g:p.g)}</div><div style="font-size:30px;font-weight:800">${esc(p.s)}</div>${p.key?`<div style="font-size:60px;cursor:pointer" onclick="say('${jsq(p.key)}')">${p.ke}</div><div class="word" style="font-size:44px" onclick="say('${jsq(p.key)}')">${hl(p.key,p)}</div>`:''}<p class="muted" style="font-size:18px">${esc(p.tip)}</p></div>
+    if(mode==='learn'){return header(`拼讀：${esc(p.g)}`,daily?'go(\'home\')':'go(\'ph\')')+`<div class="card center"><div style="font-size:90px;font-weight:900;font-family:Arial;color:var(--pur)">${esc(p.st===1?p.g.toUpperCase()+' '+p.g:p.g)}</div><div style="font-size:30px;font-weight:800">${esc(p.s)}</div>${p.key?`<div style="font-size:60px;cursor:pointer" onclick="say('${jsq(p.key)}')">${p.ke}</div><div class="word" style="font-size:44px" onclick="say('${jsq(p.key)}')">${hl(p.key,p)}</div>`:''}<p class="muted" style="font-size:18px">${esc(p.tip)}</p><div class="bubble" style="text-align:left;margin-top:8px">📌 口訣：<b>${esc(p.kj)}</b> <button class="btn sm w" onclick="sayZh('${jsq(p.kj)}')">🔊</button></div></div>
       <h3>點一點，聽聽看：</h3><div class="exw">${exO.map(o=>`<button class="opt" onclick="say('${jsq(o.w)}')">${o.e?`<span class="e">${o.e}</span>`:''}<span style="font-family:Arial">${hl(o.w,p)}</span>${o.zh?`<small class="muted" style="font-size:14px">${esc(o.zh)}</small>`:''}</button>`).join('')}</div>
       <div class="center" style="margin-top:18px"><button class="btn g" onclick="ph_quiz()">我會了，來挑戰！🎯</button></div>`}
     const q=qs[qk];return header(`拼讀挑戰：${esc(p.g)}`,daily?'go(\'home\')':'go(\'ph\')')+`<div class="prog"><b style="width:${qk/qs.length*100}%"></b></div><div class="card center"><div class="big-emoji" style="font-size:80px" onclick="say('${jsq(q.a)}')">🔊</div><p class="muted">聽一聽，是哪一個字？</p></div><div class="opts">${q.o.map((w,i)=>`<button class="opt" id="o${i}" onclick="ph_pick(${i})" style="font-family:Arial">${hl(w,p)}</button>`).join('')}</div>`};
@@ -428,11 +528,11 @@ function PhLesson(n,daily){
 /* ---------- BANK ---------- */
 let bankF='all',bankQ='',bankT=-1;
 function Bank(){
-  const learned=S.learned;let list=W.filter(o=>(bankF==='all'||bankF==='ok'&&learned[o.w]||bankF==='no'&&!learned[o.w]||bankF==='rv'&&S.review[o.w])&&(bankT<0||o.t===bankT)&&(!bankQ||o.w.toLowerCase().includes(bankQ)||o.zh.includes(bankQ)));
+  const learned=S.learned;let list=W.filter(o=>(bankF==='all'||bankF==='ok'&&learned[o.w]||bankF==='no'&&!learned[o.w]||bankF==='rv'&&S.srs[o.w]&&S.srs[o.w].due<=today())&&(bankT<0||o.t===bankT)&&(!bankQ||o.w.toLowerCase().includes(bankQ)||o.zh.includes(bankQ)));
   const shown=list.slice(0,300);
   return `<div class="top"><h1>📚 2000 字庫</h1><span class="pill">${list.length} 字</span></div><div class="card"><div class="row"><input id="bq" class="grow" placeholder="搜尋英文或中文" value="${esc(bankQ)}" oninput="bankQ=this.value.trim().toLowerCase();render();const e=document.getElementById('bq');e.focus();e.setSelectionRange(e.value.length,e.value.length)"><select onchange="bankT=+this.value;render()"><option value="-1">全部主題</option>${THEMES.map((t,i)=>`<option value="${i}" ${bankT===i?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
   <div class="row" style="margin-top:10px">${[['all','全部'],['ok','已學會'],['no','還沒學'],['rv','要複習']].map(f=>`<button class="btn sm ${bankF===f[0]?'':'w'}" onclick="bankF='${f[0]}';render()">${f[1]}</button>`).join('')}</div></div>
-  <div class="card list">${shown.map(o=>`<div class="it" onclick="say('${jsq(o.w)}')"><span class="n">#${o.i+1}</span><span style="font-size:26px">${pic(o)}</span><span class="w">${esc(o.w)}</span><span class="grow">${esc(o.zh)}</span>${S.review[o.w]?'<span class="tag rv">複習</span>':learned[o.w]?'<span class="tag ok">學會</span>':''}</div>`).join('')}${list.length>300?`<p class="center muted">只顯示前 300 個，請用搜尋或主題篩選</p>`:''}</div>`;
+  <div class="card list">${shown.map(o=>`<div class="it" onclick="say('${jsq(o.w)}')"><span class="n">#${o.i+1}</span><span style="font-size:26px">${pic(o)}</span><span class="w">${esc(o.w)}</span><span class="grow">${esc(o.zh)}</span>${S.srs[o.w]&&S.srs[o.w].lv>INTV.length?'<span class="tag ok">⭐精熟</span>':S.srs[o.w]&&S.srs[o.w].due<=today()?'<span class="tag rv">要複習</span>':learned[o.w]?'<span class="tag ok">學會</span>':''}</div>`).join('')}${list.length>300?`<p class="center muted">只顯示前 300 個，請用搜尋或主題篩選</p>`:''}</div>`;
 }
 
 /* ---------- PRIZE ---------- */
@@ -451,10 +551,11 @@ function Parent(){
   if(!parentOK)return `<div class="top"><h1>⚙️ 家長專區</h1></div><div class="card center"><p>請輸入家長密碼（預設 1234）</p><input id="pin" type="password" inputmode="numeric" style="font-size:28px;width:180px;text-align:center"><div style="margin-top:12px"><button class="btn" onclick="if(document.getElementById('pin').value===S.cfg.pin){parentOK=true;render()}else toast('密碼錯誤')">進入</button></div></div>`;
   const c=S.cfg;
   return `<div class="top"><h1>⚙️ 家長專區</h1></div>
-  <div class="card"><h3>學習進度</h3><p>已學會 <b>${Object.keys(S.learned).length}</b> 字　目前第 <b>${S.setNo}</b> 組（字 #${S.cur&&S.cur.start>=0?S.cur.start+1:'-'}）　拼讀 <b>${S.ph}/${PH.length}</b> 課　待複習 <b>${Object.keys(S.review).length}</b> 字</p>
+  <div class="card"><h3>學習進度</h3><p>已學會 <b>${Object.keys(S.learned).length}</b> 字　目前第 <b>${S.setNo}</b> 組（字 #${S.cur&&S.cur.start>=0?S.cur.start+1:'-'}）　拼讀 <b>${S.ph}/${PH.length}</b> 課　今天要複習 <b>${dueAll().length}</b> 字　精熟 <b>${mastered()}</b> 字</p><p class="muted" style="font-size:14px">複習排程：學會後第 1、2、4、7、15、30 天各複習一次，全部答對就算精熟；答錯會從頭開始。</p>
   <div class="row"><button class="btn sm" onclick="pUnlock()">🔓 今天再開一組</button><button class="btn sm w" onclick="pSkipTest()">✅ 直接讓這組過關</button></div></div>
   <div class="card"><h3>設定</h3>
   <div class="row" style="margin-bottom:10px"><span class="grow">每天可以學幾組（每組 5 字）</span><select onchange="S.cfg.perDay=+this.value;save()">${[1,2,3,4].map(n=>`<option ${c.perDay===n?'selected':''} value="${n}">${n} 組（${n*5} 字）</option>`).join('')}</select></div>
+  <div class="row" style="margin-bottom:10px"><span class="grow">考試前要玩幾個小遊戲</span><select onchange="S.cfg.games=+this.value;save()">${[0,1,2,3].map(n=>`<option ${c.games===n?'selected':''} value="${n}">${n} 個</option>`).join('')}</select></div>
   <div class="row" style="margin-bottom:10px"><span class="grow">考試過關分數</span><select onchange="S.cfg.pass=+this.value;save()">${[60,70,80,90,100].map(n=>`<option ${c.pass===n?'selected':''} value="${n}">${n} 分</option>`).join('')}</select></div>
   <div class="row" style="margin-bottom:10px"><span class="grow">發音速度</span><select onchange="S.cfg.rate=+this.value;save();say('Hello, good job!')">${[[0.6,'慢'],[0.8,'稍慢'],[1,'正常']].map(n=>`<option ${c.rate===n[0]?'selected':''} value="${n[0]}">${n[1]}</option>`).join('')}</select></div>
   <div class="row" style="margin-bottom:10px"><span class="grow">每日任務包含拼讀小課</span><select onchange="S.cfg.phDaily=this.value==='1';save()"><option value="1" ${c.phDaily?'selected':''}>要</option><option value="0" ${!c.phDaily?'selected':''}>不要</option></select></div>
